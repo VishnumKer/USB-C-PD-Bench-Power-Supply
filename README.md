@@ -75,7 +75,7 @@ All the electronics sit on a single compact four-layer board, with the display a
 ├── Firmware/          Arduino sketch, web page, tools, UI mockups
 ├── Hardware/          KiCad project and schematic PDF
 │   ├── bom/           Bill of materials
-│   └── production/    Gerbers, drill and assembly files
+│   └── production/    Gerber ZIP and assembly files
 ├── STL/               3D-printable case, bottom cover and thumbstick cap
 ├── docs/images/       Images used in this README
 └── LICENSE

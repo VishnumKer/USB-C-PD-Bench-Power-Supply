@@ -5,11 +5,11 @@
 | `PD power supply.kicad_*` | KiCad project |
 | [`schematic.pdf`](schematic.pdf) | Schematic, exported from KiCad |
 | [`bom/`](bom) | Bill of materials |
-| [`production/`](production) | Gerbers, drill and assembly files |
+| [`production/`](production) | Gerber ZIP and assembly files |
 
 ## Ordering the PCB
 
-Upload [PD_power_supply.zip](production/PD_power_supply.zip) to your PCB house. The same files are also unpacked in `production/`.
+Upload [PD_power_supply.zip](production/PD_power_supply.zip) to your PCB house. It holds the Gerbers and drill files.
 
 | Setting | Value |
 |---|---|
@@ -19,12 +19,7 @@ Upload [PD_power_supply.zip](production/PD_power_supply.zip) to your PCB house. 
 
 | File | Contents |
 |---|---|
-| `*-F_Cu.gtl`, `*-In1_Cu.g1`, `*-In2_Cu.g2`, `*-B_Cu.gbl` | Copper layers |
-| `*-F_Mask.gts`, `*-B_Mask.gbs` | Solder mask |
-| `*-F_Silkscreen.gto`, `*-B_Silkscreen.gbo` | Silkscreen |
-| `*-F_Paste.gtp`, `*-B_Paste.gbp` | Paste stencil |
-| `*-Edge_Cuts.gm1` | Board outline |
-| `*-PTH.drl`, `*-NPTH.drl`, `*-drl_map.gbr` | Drill files and maps |
+| `PD_power_supply.zip` | Copper, solder mask, silkscreen, paste, board outline and drill files |
 | `positions.csv`, `designators.csv` | Assembly data |
 | `netlist.ipc` | IPC-D-356 netlist |
 
