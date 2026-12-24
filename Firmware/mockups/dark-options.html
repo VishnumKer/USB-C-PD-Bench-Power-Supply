@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PD Power Supply - Instrument / Modern colour options</title>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0b0d10; --fg:#e7e9ee; --mut:#8b93a1; --line:#232832; --acc:#4cc9f0; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  header { padding:18px 28px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:center; flex-wrap:wrap; position:sticky; top:0; background:var(--bg); z-index:2; }
+  header h1 { font-size:18px; margin:0; }
+  .tag { font-size:11px; letter-spacing:.08em; color:#ffb020; border:1px solid #ffb020; padding:2px 6px; border-radius:4px; }
+  .tabs { display:flex; gap:6px; margin-left:auto; }
+  .tabs button { background:#151820; color:var(--fg); border:1px solid var(--line); padding:6px 12px; border-radius:6px; cursor:pointer; }
+  .tabs button.on { border-color:var(--acc); color:var(--acc); }
+  header a { color:var(--acc); }
+  section { padding:22px 28px 8px; }
+  h2 { font-size:15px; margin:0 0 4px; }
+  .sub { color:var(--mut); margin:0 0 16px; font-size:13px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:22px; max-width:1400px; }
+  figure { margin:0; }
+  canvas { width:280px; height:240px; border-radius:22px; display:block; box-shadow:0 0 0 6px #050505, 0 0 0 7px #222; }
+  figcaption { margin-top:12px; font-size:13px; }
+  figcaption b { color:var(--acc); margin-right:6px; }
+  figcaption span { color:var(--mut); font-size:12px; display:block; }
+  .now { color:#ffb020; font-size:11px; border:1px solid #ffb020; border-radius:4px; padding:0 4px; margin-left:6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Instrument &amp; Modern — colour options for the main screen</h1>
+  <span class="tag">SETTLED</span>
+  <a href="overview.html">← Overview</a>
+  <div class="tabs" id="tabs"></div>
+</header>
+<p class="sub" style="padding:14px 28px 0">Already chosen: live voltage green, live current red, Wh and mAh cyan (C2), load resistance and power (W, also the graph trace) amber, SET V green and LIMIT A red (B2). Each row changes one thing and leaves the rest as they are now. <b>All choices made: timer stays white (D1).</b> This page is kept for reference.</p>
+<div id="rows"></div>
+
+<script src="ui.js"></script>
+<script>
+const { Model, render, THEMES } = PSUI;
+let base = 'instrument';
+const PAL = {
+  instrument: { amber: '#ffb020', cyan: '#3fd7ff', mag: '#ff5ad1', white: '#e8e8e8', grey: '#8a8a8a' },
+  modern:     { amber: '#fbbf24', cyan: '#4cc9f0', mag: '#c77dff', white: '#f2f4f8', grey: '#8a93a3' },
+};
+const c = k => PAL[base][k];
+const U = k => c(k).toUpperCase();
+
+const ROWS = [
+  { id: 'D', title: 'D · Timer (load resistance is now amber)', opts: [
+    ['White', () => U('white'), () => ({}), true],
+    ['Grey', () => U('grey'), () => ({ Tm: c('grey') })],
+    ['Cyan (matches energy)', () => U('cyan'), () => ({ Tm: c('cyan') })],
+    ['Amber (matches load)', () => THEMES[base].vb.toUpperCase(), () => ({ Tm: THEMES[base].vb })],
+  ] },
+];
+
+function scene(themeKey) {
+  const m = new Model(); m.settings.theme = themeKey; m.boot(); m.tick(100); m.finishBoot(); m.toast = null;
+  m.apply(12, 2, true); m.loadR = 10;
+  for (let k = 0; k < 400; k++) m.tick(100);
+  m.toast = null; return m;
+}
+
+function draw() {
+  const host = document.getElementById('rows'); host.innerHTML = '';
+  for (const row of ROWS) {
+    const sec = document.createElement('section');
+    sec.innerHTML = '<h2>' + row.title + '</h2>';
+    const grid = document.createElement('div'); grid.className = 'grid';
+    row.opts.forEach(([name, hex, over, now], k) => {
+      const key = 'opt_' + row.id + k;
+      if (!row.set) THEMES[key] = { ...THEMES[base], ...over(), menu: undefined };
+      const fig = document.createElement('figure'), cv = document.createElement('canvas');
+      cv.width = 560; cv.height = 480; const c = cv.getContext('2d'); c.scale(2, 2);
+      const m = scene(row.set ? base : key); if (row.set) m.settings.info = over; render(c, m, 0);
+      const h = typeof hex === 'function' ? hex() : hex;
+      fig.append(cv);
+      const cap = document.createElement('figcaption');
+      cap.innerHTML = '<b>' + row.id + (k + 1) + '</b>' + (typeof name === 'function' ? name() : name) + (now ? '<span class="now">current</span>' : '') + '<span>' + h + '</span>';
+      fig.append(cap); grid.append(fig);
+    });
+    sec.append(grid); host.append(sec);
+  }
+  [...document.getElementById('tabs').children].forEach(b => b.classList.toggle('on', b.dataset.t === base));
+}
+for (const k of ['instrument', 'modern']) {
+  const b = document.createElement('button'); b.textContent = THEMES[k].name; b.dataset.t = k;
+  b.onclick = () => { base = k; draw(); }; document.getElementById('tabs').append(b);
+}
+document.fonts.ready.then(draw);
+</script>
+</body>
+</html>

@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PD Power Supply - GUI overview (mockup)</title>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0b0d10; --fg:#e7e9ee; --mut:#8b93a1; --line:#232832; --acc:#4cc9f0; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  header { padding:18px 28px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:center; flex-wrap:wrap; position:sticky; top:0; background:var(--bg); z-index:2; }
+  header h1 { font-size:18px; margin:0; }
+  .tag { font-size:11px; letter-spacing:.08em; color:#ffb020; border:1px solid #ffb020; padding:2px 6px; border-radius:4px; }
+  .tabs { display:flex; gap:6px; margin-left:auto; }
+  .tabs button { background:#151820; color:var(--fg); border:1px solid var(--line); padding:6px 12px; border-radius:6px; cursor:pointer; }
+  .tabs button.on { border-color:var(--acc); color:var(--acc); }
+  header a { color:var(--acc); }
+  section { padding:24px 28px; max-width:1500px; }
+  h2 { font-size:15px; text-transform:uppercase; letter-spacing:.08em; color:var(--mut); margin:0 0 16px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:22px; }
+  figure { margin:0; }
+  canvas { width:280px; height:240px; border-radius:22px; display:block; box-shadow:0 0 0 6px #050505, 0 0 0 7px #222; image-rendering:auto; }
+  figcaption { margin-top:12px; font-size:13px; }
+  figcaption b { display:block; }
+  figcaption span { color:var(--mut); font-size:12px; }
+  .cols { display:grid; grid-template-columns:repeat(auto-fit,minmax(340px,1fr)); gap:24px; }
+  .card { border:1px solid var(--line); border-radius:10px; padding:16px 18px; }
+  .card h3 { margin:0 0 8px; font-size:14px; }
+  ul { margin:0; padding-left:18px; }
+  li { margin:3px 0; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  td { padding:4px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  td:first-child { color:var(--acc); white-space:nowrap; padding-right:12px; font-family:ui-monospace,Menlo,monospace; }
+  .warn { color:#ffb020; }
+</style>
+</head>
+<body>
+<header>
+  <h1>USB-PD Programmable Supply — GUI overview</h1>
+  <span class="tag">MOCKUP · SIMULATED DATA</span>
+  <a href="simulator.html">← Interactive simulator</a>
+  <div class="tabs" id="tabs"></div>
+</header>
+
+<section>
+  <h2>Screens</h2>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section>
+  <h2>Spec for approval</h2>
+  <div class="cols">
+    <div class="card">
+      <h3>Pages and menus</h3>
+      <ul>
+        <li><b>Main</b>: live V, A, W (large); SET V and LIMIT A boxes edited in place; Wh, mAh, on-load time, Vbus.</li>
+        <li><b>Graph</b>: V and A overlaid on two axes, optional P trace; 10 s / 60 s / 5 min.</li>
+        <li><b>Energy</b>: Wh, mAh, on-load time, average P, peak I, minimum V; press ● twice to reset.</li>
+        <li><b>Menu</b> (hold ●): Profiles · Source PDOs · Protection · Settings · Wi-Fi · About. The Wi-Fi row shows the current mode (Off / AP on / Joined).</li>
+        <li><b>Wi-Fi</b>: the only place the mode is changed (● on Mode: Off → Access point → Join network); the rest of the page shows SSID, password, address and clients.</li>
+        <li><b>Profiles</b>: memories M1–M4 (hold ● to save the current setpoint) plus 6 presets: 3.3 V, 5 V, 9/12/15/20 V rails (Li-ion presets removed until an output switch exists). Each preset is tagged PPS, FIX, or →x.x V when it will snap.</li>
+        <li><b>Settings</b>: theme, switch side (rotate 180°), power-up (safe 5 V / restore last), apply edits (on confirm / live), backlight brightness 10–100 %, auto-dim, output switch (greyed out until rev 2).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Button map</h3>
+      <table>
+        <tr><td>◀ ▶</td><td>Page: Main · Graph · Energy</td></tr>
+        <tr><td>▲ ▼</td><td>Main: ±0.1 V (PPS) or next/previous fixed PDO, applied immediately. Graph: timebase</td></tr>
+        <tr><td>●</td><td>Main: edit. Graph: P trace. Energy: reset (press twice)</td></tr>
+        <tr><td>hold ●</td><td>Menu; from inside menus, back to Main</td></tr>
+        <tr><td>hold ▲▶▼◀</td><td>Recall M1 / M2 / M3 / M4</td></tr>
+        <tr><td>edit ◀ ▶</td><td>Digit cursor</td></tr>
+        <tr><td>edit ▲ ▼</td><td>Change the digit; hold to repeat (gets faster)</td></tr>
+        <tr><td>edit ●</td><td>V → A → apply (On confirm mode) or done (Live mode)</td></tr>
+        <tr><td>edit hold ●</td><td>Undo the edit and leave</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3>Behaviour</h3>
+      <ul>
+        <li>PPS: V in 20 mV steps, current limit in 50 mA steps; CC/CV shown from measurement.</li>
+        <li>Fixed only / outside the PPS range: snap to the nearest fixed PDO ≤ setpoint, with a toast warning. LIMIT becomes a software ALARM.</li>
+        <li>No PD (plain USB): 5 V only; current is an alarm limit.</li>
+        <li>OVP / OCP / OPP: alarm only (flashing banner, ● to acknowledge). The rev-1 board cannot switch the output off; status bar shows <span class="warn">● LIVE</span>.</li>
+        <li>Rev 2 with IO21 → LT4422 SHDN: ON/OFF pill, output OFF at power-up, alarm turns output off.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Rendering on the ESP32-S3 N8R8</h3>
+      <ul>
+        <li>Each frame is drawn into a full 280×240 RGB565 sprite (134 KB) in PSRAM, then pushed in one SPI DMA transfer. No partial redraw on the panel, so no flicker or tearing.</li>
+        <li>Double buffer: draw the next frame while the previous one is still being sent by DMA.</li>
+        <li>UI at 30 fps for animation and edits; measurements and PD at 10 Hz on a separate FreeRTOS task.</li>
+        <li>Backlight: LEDC PWM on IO5 → Q1, with smooth fades for dimming.</li>
+        <li>Rotation: panel set to rotation 1 or 3, and the switch directions remapped to match.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script src="ui.js"></script>
+<script>
+const { Model, render, THEMES } = PSUI;
+
+function warm(m, secs) { for (let k = 0; k < secs * 10; k++) m.tick(100); }
+function base(theme, f) {
+  const m = new Model(); m.settings.theme = theme; m.boot(); m.tick(100); m.finishBoot(); m.toast = null;
+  if (f) f(m);
+  return m;
+}
+const SCENES = [
+  ['Boot / negotiation', 'Reads source caps, then requests safe 5 V or the last setpoint', m => { m.boot(); m.now += 1300; }],
+  ['Main: PPS, CV', '12.00 V set, 2.00 A limit, 10 Ω load', m => { m.apply(12, 2, true); warm(m, 40); m.toast = null; }],
+  ['Main: editing voltage', 'Digit cursor; PENDING blinks until ● applies', m => { m.apply(12, 2, true); warm(m, 20); m.startEdit('V'); m.edit.cur = 2; m.edit.v = 12.6; m.now = 0; }],
+  ['Main: PPS, CC (current limit)', 'Load pulls past 2.00 A, so the source drops voltage', m => { m.apply(12, 2, true); m.loadR = 3; m.prot.ocp.on = false; warm(m, 20); }],
+  ['Main: fixed-only charger', 'Recall 3.3 V on a non-PPS source: snaps to 5 V', m => { m.charger = 'fix45'; m.apply(5, 1, true); warm(m, 5); m.recall(1); }],
+  ['Graph', 'V + A overlaid, P trace on', m => { m.apply(5, 2, true); warm(m, 20); m.apply(9, 2, true); warm(m, 20); m.loadR = 6; warm(m, 20); m.page = 1; m.showP = true; m.toast = null; }],
+  ['Energy', 'Counters since power-up or reset', m => { m.apply(12, 2, true); m.loadR = 8; warm(m, 90); m.page = 2; }],
+  ['Menu', 'Hold ● from anywhere', m => { m.screen = 'menu'; m.sel = 0; }],
+  ['Profiles', 'Memories plus presets, with PPS / snap tags', m => { m.screen = 'profiles'; m.sel = 1; }],
+  ['Source PDOs', 'Everything the charger offers; ● requests one', m => { m.apply(12, 2, true); m.screen = 'source'; m.sel = 3; }],
+  ['Protection', 'OVP / OCP / OPP limits (alarm only on rev 1)', m => { m.screen = 'protect'; m.sel = 2; }],
+  ['Settings', 'Theme, switch side, power-up, apply mode, brightness', m => { m.screen = 'settings'; m.sel = 4; }],
+  ['Wi-Fi: access point', 'Mode = Access point. Join its network and open the address', m => { m.settings.wifi = 'ap'; m.screen = 'wifi'; m.sel = 0; }],
+  ['Wi-Fi: join network', 'Mode = Join network. ● on Network opens the scan list', m => { m.settings.wifi = 'sta'; m.screen = 'wifi'; m.sel = 1; }],
+  ['Choose network', 'Scan results with signal and security; ● picks one', m => { m.settings.wifi = 'sta'; m.startScan(); m.sel = 2; }],
+  ['Password keyboard', '▲▼◀▶ move, ● types, hold ● connects. ⇧ / 123 switch layouts', m => { m.settings.wifi = 'sta'; m.startScan(); m.openKbd('CircuitDigest-Office'); m.kbd.text = 'Semicon@20'; m.kbd.r = 2; m.kbd.c = 4; m.now = 0; }],
+  ['Connecting', 'Joins, then returns to Wi-Fi with the address (hold ● cancels)', m => { m.connect('CircuitDigest-Office', 'your-password'); m.now += 900; }],
+  ['OCP alarm', 'Flashing border and banner; ● acknowledges', m => { m.prot.ocp.val = 2.5; m.apply(5, 3, true); m.loadR = 1.8; warm(m, 3); m.now = 0; }],
+  ['Rev 2: output switch', 'ON/OFF pill replaces LIVE when IO21 is wired', m => { m.hwOut = true; m.out = true; m.apply(3.3, 1, true); m.loadR = 22; warm(m, 10); }],
+];
+
+const grid = document.getElementById('grid'), tabs = document.getElementById('tabs');
+let theme = 'instrument';
+function draw() {
+  grid.innerHTML = '';
+  for (const [title, note, f] of SCENES) {
+    const fig = document.createElement('figure'), cv = document.createElement('canvas');
+    cv.width = 560; cv.height = 480;
+    const c = cv.getContext('2d'); c.scale(2, 2);
+    const m = base(theme, f); render(c, m, m.now);
+    fig.append(cv);
+    const cap = document.createElement('figcaption'); cap.innerHTML = '<b>' + title + '</b><span>' + note + '</span>';
+    fig.append(cap); grid.append(fig);
+  }
+  [...tabs.children].forEach(b => b.classList.toggle('on', b.dataset.t === theme));
+}
+for (const k in THEMES) { const b = document.createElement('button'); b.textContent = THEMES[k].name; b.dataset.t = k; b.onclick = () => { theme = k; draw(); }; tabs.append(b); }
+document.fonts.ready.then(draw);
+</script>
+</body>
+</html>

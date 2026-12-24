@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2250" height="1500" viewBox="0 0 1600 1067" font-family="Lato, Arial, sans-serif">
+<defs>
+<marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="24" markerHeight="24" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#CC0000"/></marker>
+<marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#333"/></marker>
+<marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="17" markerHeight="17" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#007BA8"/></marker>
+</defs>
+<style>
+ .box{fill:#fff;stroke:#111;stroke-width:3}
+ .key{fill:#E6F7FD;stroke:#00ADEA;stroke-width:5}
+ .part{font-size:36px;font-weight:700;fill:#000;text-anchor:middle}
+ .desc{font-size:28px;fill:#222;text-anchor:middle}
+ .lbl{font-size:26px;fill:#000;text-anchor:middle;stroke:#fff;stroke-width:8px;paint-order:stroke}
+ .pwr{fill:none;stroke:#CC0000;stroke-width:11}
+ .rail{fill:none;stroke:#CC0000;stroke-width:4;stroke-dasharray:13 8}
+ .sig{fill:none;stroke:#333;stroke-width:3.5}
+ .bus{fill:none;stroke:#007BA8;stroke-width:5}
+</style>
+<rect width="1600" height="1067" fill="#fff"/>
+<text x="40" y="62" font-size="48" font-weight="900">USB-C PD Bench Power Supply: Block Diagram</text>
+<path class="rail" d="M390 330V170H468" marker-end="url(#r)"/>
+<path class="rail" d="M760 170H928" marker-end="url(#r)"/>
+<path class="rail" d="M1180 170H1308" marker-end="url(#r)"/>
+<text class="lbl" x="845" y="153">5 V</text>
+<text class="lbl" x="1244" y="153">3.3 V</text>
+<path class="pwr" d="M290 330H478" marker-end="url(#r)"/>
+<path class="pwr" d="M700 330H898" marker-end="url(#r)"/>
+<path class="pwr" d="M1120 330H1318" marker-end="url(#r)"/>
+<circle cx="390" cy="330" r="11" fill="#CC0000"/>
+<circle cx="1220" cy="330" r="11" fill="#CC0000"/>
+<text class="lbl" x="342" y="372">VBUS</text>
+<text class="lbl" x="1170" y="304">VOUT</text>
+<path class="sig" d="M550 390V498" marker-end="url(#k)"/>
+<path class="sig" d="M650 390V498" marker-end="url(#k)"/>
+<text class="lbl" x="435" y="454">current sense</text>
+<path class="sig" d="M1220 330V560H942" marker-end="url(#k)"/>
+<text class="lbl" x="1085" y="546">voltage sense</text>
+<path class="sig" d="M290 800H468" marker-end="url(#k)" marker-start="url(#k)"/>
+<text class="lbl" x="379" y="784">CC1 / CC2</text>
+<path class="sig" d="M290 880H468" marker-end="url(#k)"/>
+<text class="lbl" x="365" y="864">D+ / D−</text>
+<path class="bus" d="M610 690H1030"/>
+<path class="bus" d="M720 690V622" marker-end="url(#c)"/>
+<path class="bus" d="M610 690V758" marker-end="url(#c)"/>
+<path class="bus" d="M1030 690V758" marker-end="url(#c)"/>
+<circle cx="720" cy="690" r="9" fill="#007BA8"/>
+<text class="lbl" x="520" y="678">I²C (shared)</text>
+<path class="sig" d="M880 620V655H960V758" marker-end="url(#k)"/>
+<text class="lbl" x="1070" y="652">ALERT → IO2</text>
+<path class="sig" d="M750 840H918" marker-end="url(#k)"/>
+<text class="lbl" x="835" y="822">INTB → IO4</text>
+<path class="sig" d="M1140 810H1318" marker-end="url(#k)"/>
+<text class="lbl" x="1230" y="794">SPI +</text>
+<text class="lbl" x="1230" y="846">backlight PWM</text>
+<path class="sig" d="M1320 960H1240V920H1142" marker-end="url(#k)"/>
+<rect class="box" x="40" y="270" width="250" height="660" rx="14"/><text class="part" x="165.0" y="578">USB-C input</text>
+<text class="desc" x="165.0" y="616">from a PD /</text>
+<text class="desc" x="165.0" y="650">PPS charger</text>
+<rect class="box" x="470" y="110" width="290" height="120" rx="14"/><text class="part" x="615.0" y="165">LT3120</text>
+<text class="desc" x="615.0" y="203">buck-boost, 5 V</text>
+<rect class="box" x="930" y="110" width="250" height="120" rx="14"/><text class="part" x="1055.0" y="165">ADP124</text>
+<text class="desc" x="1055.0" y="203">LDO, 3.3 V</text>
+<rect class="box" x="1310" y="110" width="260" height="120" rx="14"/><text class="part" x="1440.0" y="165">Logic rail</text>
+<text class="desc" x="1440.0" y="203">powers the ICs</text>
+<rect class="box" x="480" y="270" width="220" height="120" rx="14"/><text class="part" x="590.0" y="325">10 mΩ</text>
+<text class="desc" x="590.0" y="363">current shunt</text>
+<rect class="box" x="900" y="270" width="220" height="120" rx="14"/><text class="part" x="1010.0" y="325">LT4422</text>
+<text class="desc" x="1010.0" y="363">ideal diode</text>
+<rect class="box" x="1320" y="260" width="250" height="140" rx="14"/><text class="part" x="1445.0" y="308">Output</text>
+<text class="desc" x="1445.0" y="346">always live</text>
+<rect class="key" x="500" y="500" width="440" height="120" rx="14"/><text class="part" x="720.0" y="555">LTC2945</text>
+<text class="desc" x="720.0" y="593">voltage, current, power</text>
+<rect class="key" x="470" y="760" width="280" height="160" rx="14"/><text class="part" x="610.0" y="818">MAX77958</text>
+<text class="desc" x="610.0" y="856">USB PD 3.0 / PPS</text>
+<text class="desc" x="610.0" y="890">negotiation</text>
+<rect class="box" x="920" y="760" width="220" height="200" rx="14"/><text class="part" x="1030.0" y="838">ESP32-S3</text>
+<text class="desc" x="1030.0" y="876">control,</text>
+<text class="desc" x="1030.0" y="910">alarms, UI</text>
+<rect class="box" x="1320" y="740" width="250" height="150" rx="14"/><text class="part" x="1445.0" y="793">1.69" display</text>
+<text class="desc" x="1445.0" y="831">ST7789V</text>
+<text class="desc" x="1445.0" y="865">280 × 240</text>
+<rect class="box" x="1320" y="900" width="250" height="120" rx="14"/><text class="part" x="1445.0" y="955">5-way switch</text>
+<text class="desc" x="1445.0" y="993">set, navigate</text>
+<g font-size="26" fill="#000">
+<path class="pwr" d="M40 1045H100"/>
+<text x="112" y="1054">Output power</text>
+<path class="rail" d="M340 1045H400"/>
+<text x="412" y="1054">Internal rails</text>
+<path class="bus" d="M630 1045H690"/>
+<text x="702" y="1054">I²C bus</text>
+<path class="sig" d="M850 1045H910"/>
+<text x="922" y="1054">Sense, data, control</text>
+<rect class="key" x="1240" y="1028" width="46" height="34" rx="5"/><text x="1298" y="1054">Core ICs</text></g></svg>

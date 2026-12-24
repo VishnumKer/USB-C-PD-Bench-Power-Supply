@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2250" height="1500" viewBox="0 0 1500 1000" font-family="Lato, Arial, sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#222"/></marker>
+<marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="15" markerHeight="15" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#007BA8"/></marker></defs>
+<style>.t{font-size:25px;fill:#000;text-anchor:middle}.h{font-size:28px;font-weight:700;text-anchor:middle}.l{font-size:23px;fill:#000;text-anchor:middle;stroke:#fff;stroke-width:6px;paint-order:stroke}.n{fill:#fff;stroke:#111;stroke-width:2.5}.k{fill:#E6F7FD;stroke:#00ADEA;stroke-width:4}.d{fill:#FFF4D6;stroke:#111;stroke-width:2.5}.w{fill:#FDEAEA;stroke:#CC0000;stroke-width:4}.f{fill:none;stroke:#222;stroke-width:3}.s{fill:none;stroke:#007BA8;stroke-width:4;stroke-dasharray:11 7}</style>
+<rect width="1500" height="1000" fill="#fff"/><text x="750" y="50" font-size="40" font-weight="900" text-anchor="middle">Firmware Flow Chart</text>
+<text class="h" x="210" y="110">Start-up</text>
+<text class="h" x="700" y="110">Main loop (core 1)</text>
+<text class="h" x="1260" y="110">Power task (core 0)</text>
+<rect class="n" x="40.0" y="135" width="340" height="60" rx="30"/>
+<text class="t" x="210" y="174.0">Power on</text>
+<rect class="n" x="40.0" y="240" width="340" height="80" rx="10"/>
+<text class="t" x="210" y="274.0">Load saved settings</text>
+<text class="t" x="210" y="304.0">(flash memory)</text>
+<rect class="n" x="40.0" y="365" width="340" height="80" rx="10"/>
+<text class="t" x="210" y="399.0">Start display,</text>
+<text class="t" x="210" y="429.0">UI and buttons</text>
+<rect class="n" x="40.0" y="490" width="340" height="60" rx="10"/>
+<text class="t" x="210" y="529.0">Start power task</text>
+<rect class="n" x="40.0" y="595" width="340" height="80" rx="10"/>
+<text class="t" x="210" y="629.0">Boot screen: wait for</text>
+<text class="t" x="210" y="659.0">charger profiles</text>
+<rect class="n" x="40.0" y="720" width="340" height="80" rx="10"/>
+<text class="t" x="210" y="754.0">Apply power-up setting:</text>
+<text class="t" x="210" y="784.0">safe 5 V or last used</text>
+<path class="f" d="M210 195V238" marker-end="url(#a)"/>
+<path class="f" d="M210 320V363" marker-end="url(#a)"/>
+<path class="f" d="M210 445V488" marker-end="url(#a)"/>
+<path class="f" d="M210 550V593" marker-end="url(#a)"/>
+<path class="f" d="M210 675V718" marker-end="url(#a)"/>
+<path class="f" d="M380 760H420V165H528" marker-end="url(#a)"/>
+<rect class="n" x="530.0" y="135" width="340" height="80" rx="10"/>
+<text class="t" x="700" y="169.0">Wait for button press</text>
+<text class="t" x="700" y="199.0">or next frame (~30 fps)</text>
+<rect class="n" x="530.0" y="255" width="340" height="70" rx="10"/>
+<text class="t" x="700" y="299.0">Handle button input</text>
+<rect class="k" x="530.0" y="375" width="340" height="80" rx="10"/>
+<text class="t" x="700" y="424.0">Get latest readings</text>
+<path class="d" d="M700 495L850 545.0L700 595L550 545.0Z"/>
+<text class="t" x="700" y="554.0">Over a set limit?</text>
+<rect class="w" x="530.0" y="635" width="340" height="80" rx="10"/>
+<text class="t" x="700" y="669.0">Show alarm</text>
+<text class="t" x="700" y="699.0">(output stays on)</text>
+<rect class="n" x="530.0" y="755" width="340" height="70" rx="10"/>
+<text class="t" x="700" y="799.0">Save changed settings</text>
+<rect class="n" x="530.0" y="865" width="340" height="80" rx="10"/>
+<text class="t" x="700" y="899.0">Draw screen and</text>
+<text class="t" x="700" y="929.0">send to display</text>
+<path class="f" d="M700 215V253" marker-end="url(#a)"/>
+<path class="f" d="M700 325V373" marker-end="url(#a)"/>
+<path class="f" d="M700 455V493" marker-end="url(#a)"/>
+<path class="f" d="M700 595V633" marker-end="url(#a)"/>
+<path class="f" d="M700 715V753" marker-end="url(#a)"/>
+<path class="f" d="M700 825V863" marker-end="url(#a)"/>
+<text class="l" x="734" y="622">yes</text>
+<path class="f" d="M850 545H895V790H872" marker-end="url(#a)"/>
+<text class="l" x="880" y="532">no</text>
+<path class="f" d="M530 905H460V195H528" marker-end="url(#a)"/>
+<rect class="n" x="1080.0" y="135" width="360" height="80" rx="10"/>
+<text class="t" x="1260" y="169.0">Start MAX77958 and LTC2945,</text>
+<text class="t" x="1260" y="199.0">read charger profiles</text>
+<rect class="k" x="1080.0" y="255" width="360" height="70" rx="10"/>
+<text class="t" x="1260" y="299.0">Drop to 5 V</text>
+<rect class="k" x="1080.0" y="370" width="360" height="80" rx="10"/>
+<text class="t" x="1260" y="404.0">Every 100 ms: read V and I,</text>
+<text class="t" x="1260" y="434.0">update energy and graph</text>
+<path class="d" d="M1260 490L1410 535.0L1260 580L1110 535.0Z"/>
+<text class="t" x="1260" y="544.0">New request?</text>
+<rect class="k" x="1080.0" y="620" width="360" height="70" rx="10"/>
+<text class="t" x="1260" y="664.0">Ask charger: fixed or PPS</text>
+<path class="d" d="M1260 730L1410 775.0L1260 820L1110 775.0Z"/>
+<text class="t" x="1260" y="784.0">PPS refresh due?</text>
+<rect class="n" x="1080.0" y="855" width="360" height="60" rx="10"/>
+<text class="t" x="1260" y="894.0">Re-send PPS request</text>
+<rect class="n" x="1080.0" y="945" width="360" height="45" rx="10"/>
+<text class="t" x="1260" y="976.5">Read PD status (1 s)</text>
+<path class="f" d="M1260 215V253" marker-end="url(#a)"/>
+<path class="f" d="M1260 325V368" marker-end="url(#a)"/>
+<path class="f" d="M1260 450V488" marker-end="url(#a)"/>
+<path class="f" d="M1260 580V618" marker-end="url(#a)"/>
+<path class="f" d="M1260 690V728" marker-end="url(#a)"/>
+<path class="f" d="M1260 820V853" marker-end="url(#a)"/>
+<path class="f" d="M1260 915V943" marker-end="url(#a)"/>
+<text class="l" x="1294" y="608">yes</text>
+<text class="l" x="1294" y="848">yes</text>
+<path class="f" d="M1410 535H1465V710H1260V728" marker-end="url(#a)"/>
+<text class="l" x="1437" y="522">no</text>
+<path class="f" d="M1410 775H1465V932H1260V943" marker-end="url(#a)"/>
+<text class="l" x="1437" y="762">no</text>
+<path class="f" d="M1080 967H1040V430H1078" marker-end="url(#a)"/>
+<path class="s" d="M1078 395H872" marker-end="url(#c)"/>
+<text class="l" x="955" y="382">readings</text>
+<path class="s" d="M870 290H975V535H1108" marker-end="url(#c)"/>
+<text class="l" x="955" y="277">new V / I</text>
+</svg>

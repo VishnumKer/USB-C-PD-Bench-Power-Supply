@@ -1,0 +1,20 @@
+.DS_Store
+__MACOSX/
+*.bak
+*.kicad_prl
+*-backups/
+fp-info-cache
+*.kicad_pcb-bak
+_autosave-*
+.vscode/
+build/
+__pycache__/
+# local holding area: originals, duplicates, unsure files
+_review/
+# emptied extraction folder, safe to delete by hand
+/pd_firmware/
+# local photos, not published
+/raw Images/
+# private: kept locally, not published
+/docs/article/
+/docs/FIRMWARE_PLAN.md

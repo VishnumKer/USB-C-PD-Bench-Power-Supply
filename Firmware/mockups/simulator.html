@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PD Power Supply - GUI simulator (mockup)</title>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#0b0d10; --fg:#e7e9ee; --mut:#8b93a1; --line:#232832; --acc:#4cc9f0; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  header { padding:18px 28px; border-bottom:1px solid var(--line); display:flex; gap:16px; align-items:baseline; flex-wrap:wrap; }
+  header h1 { font-size:18px; margin:0; }
+  header .tag { font-size:11px; letter-spacing:.08em; color:#ffb020; border:1px solid #ffb020; padding:2px 6px; border-radius:4px; }
+  header a { color:var(--acc); margin-left:auto; }
+  main { display:flex; gap:32px; padding:28px; flex-wrap:wrap; align-items:flex-start; }
+  .board { background:linear-gradient(160deg,#16351f,#0d2414); border-radius:18px; padding:26px; display:flex; gap:28px; align-items:center; box-shadow:0 10px 40px #0008, inset 0 0 0 1px #2c5a37; }
+  .board.left { flex-direction:row-reverse; }
+  .bezel { background:#050505; padding:14px 10px; border-radius:30px; box-shadow:inset 0 0 0 2px #222; }
+  canvas#scr { width:560px; height:480px; border-radius:44px; display:block; image-rendering:pixelated; }
+  .pad { display:grid; grid-template-columns:repeat(3,48px); grid-template-rows:repeat(3,48px); gap:6px; }
+  .pad button { border:none; border-radius:50%; background:#1d1d1d; color:#ddd; font-size:16px; cursor:pointer; box-shadow:0 3px 0 #000, inset 0 0 0 1px #3a3a3a; user-select:none; touch-action:none; }
+  .pad button:active, .pad button.on { transform:translateY(2px); box-shadow:0 1px 0 #000, inset 0 0 0 1px var(--acc); color:var(--acc); }
+  .pad .C { background:#2a2a2a; }
+  .padwrap { text-align:center; color:#9fc6a7; font-size:11px; }
+  .padwrap div { margin-top:8px; }
+  aside { flex:1; min-width:300px; max-width:460px; }
+  .panel { border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; }
+  .panel h3 { margin:0 0 10px; font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--mut); }
+  label { display:flex; justify-content:space-between; gap:10px; align-items:center; margin:8px 0; }
+  select, input[type=range] { background:#151820; color:var(--fg); border:1px solid var(--line); border-radius:6px; padding:4px 6px; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  td { padding:4px 0; border-bottom:1px solid var(--line); vertical-align:top; }
+  td:first-child { color:var(--acc); white-space:nowrap; padding-right:12px; font-family:ui-monospace,Menlo,monospace; }
+  .note { color:var(--mut); font-size:12px; }
+  kbd { background:#1b1f27; border:1px solid #333; border-radius:4px; padding:0 5px; font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>USB-PD Programmable Supply — GUI simulator</h1>
+  <span class="tag">MOCKUP · SIMULATED DATA</span>
+  <a href="overview.html">Screen overview &amp; spec →</a>
+</header>
+<main>
+  <div>
+    <div class="board" id="board">
+      <div class="bezel"><canvas id="scr" width="280" height="240"></canvas></div>
+      <div class="padwrap">
+        <div class="pad">
+          <span></span><button data-b="U">▲</button><span></span>
+          <button data-b="L">◀</button><button data-b="C" class="C">●</button><button data-b="R">▶</button>
+          <span></span><button data-b="D">▼</button><span></span>
+        </div>
+        <div>5-way switch</div>
+      </div>
+    </div>
+    <p class="note">Screen drawn at native 280×240 and shown at 2×. Keyboard: <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> and <kbd>Enter</kbd>/<kbd>Space</kbd> for centre. Hold = 1 s. Corner radius is approximate; check it against the panel drawing.</p>
+  </div>
+  <aside>
+    <div class="panel">
+      <h3>Simulation (not on device)</h3>
+      <label>Charger <select id="chg"></select></label>
+      <label>Load <span><input type="range" id="load" min="0" max="100" value="50"> <span id="loadv"></span></span></label>
+      <label>Rev-2 output switch fitted <input type="checkbox" id="hw"></label>
+      <label>Theme (also in device Settings) <select id="theme"></select></label>
+      <label><span></span><button id="replug">Re-plug (reboot)</button></label>
+    </div>
+    <div class="panel">
+      <h3>Button map</h3>
+      <table>
+        <tr><td>◀ ▶</td><td>Change page: Main · Graph · Energy</td></tr>
+        <tr><td>▲ ▼</td><td>Main: nudge ±0.1 V (PPS) or next/prev fixed PDO. Graph: timebase</td></tr>
+        <tr><td>●</td><td>Main: edit setpoint in place. Graph: toggle P trace. Energy: press twice to reset</td></tr>
+        <tr><td>hold ●</td><td>Menu (from any screen: back to Main)</td></tr>
+        <tr><td>hold ▲▶▼◀</td><td>Recall memory M1 · M2 · M3 · M4</td></tr>
+        <tr><td colspan="2" style="color:var(--mut);padding-top:10px">While editing</td></tr>
+        <tr><td>◀ ▶</td><td>Move digit cursor</td></tr>
+        <tr><td>▲ ▼</td><td>Change digit; hold to repeat faster. Last digit steps 20 mV / 50 mA (PPS resolution)</td></tr>
+        <tr><td>●</td><td>Voltage → current → apply (or done in Live mode)</td></tr>
+        <tr><td>hold ●</td><td>Cancel edit</td></tr>
+      </table>
+    </div>
+    <div class="panel note">
+      Try: load a Li-ion preset from Menu → Profiles; switch to the 45 W fixed-only charger and recall M2 (3.3 V snaps to 5 V); drag the load down to see CC mode and an OCP alarm.
+    </div>
+  </aside>
+</main>
+<script src="ui.js"></script>
+<script>
+const { Model, Buttons, render, THEMES, CHARGERS } = PSUI;
+const m = new Model(), btn = new Buttons(m);
+const cv = document.getElementById('scr'), ctx = cv.getContext('2d');
+m.boot();
+
+// sim controls
+const chg = document.getElementById('chg'), th = document.getElementById('theme');
+for (const k in CHARGERS) chg.add(new Option(CHARGERS[k].name, k));
+for (const k in THEMES) th.add(new Option(THEMES[k].name, k));
+chg.onchange = () => { m.charger = chg.value; m.boot(); };
+th.onchange = () => { m.settings.theme = th.value; };
+document.getElementById('replug').onclick = () => m.boot();
+document.getElementById('hw').onchange = e => { m.hwOut = e.target.checked; m.out = !m.hwOut; };
+const load = document.getElementById('load'), loadv = document.getElementById('loadv');
+const setLoad = () => { const x = +load.value; m.loadR = x >= 100 ? Infinity : 0.8 * Math.pow(10, x / 100 * 2.1); loadv.textContent = isFinite(m.loadR) ? m.loadR.toFixed(1) + ' Ω' : 'open'; };
+load.oninput = setLoad; setLoad();
+
+// pad + keyboard
+const keyMap = { ArrowUp: 'U', ArrowDown: 'D', ArrowLeft: 'L', ArrowRight: 'R', Enter: 'C', ' ': 'C' };
+const padBtn = b => document.querySelector('.pad [data-b="' + b + '"]');
+document.querySelectorAll('.pad button').forEach(el => {
+  const b = el.dataset.b;
+  el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); btn.down(b); });
+  el.addEventListener('pointerup', () => btn.up(b));
+  el.addEventListener('pointercancel', () => btn.up(b));
+});
+addEventListener('keydown', e => { const b = keyMap[e.key]; if (!b || e.target.tagName === 'SELECT') return; e.preventDefault(); if (!e.repeat) { btn.down(b); padBtn(b).classList.add('on'); } });
+addEventListener('keyup', e => { const b = keyMap[e.key]; if (!b) return; btn.up(b); padBtn(b).classList.remove('on'); });
+
+// loop: 10 Hz model (like the firmware measurement task), render every frame
+let last = performance.now(), acc = 0;
+function frame(t) {
+  acc += t - last; last = t;
+  while (acc >= 100) { m.tick(100); acc -= 100; }
+  render(ctx, m, m.now + acc);
+  cv.style.filter = 'brightness(' + (0.35 + 0.65 * m.settings.bright / 100) + ')';
+  document.getElementById('board').classList.toggle('left', m.settings.rot === 'left');
+  if (th.value !== m.settings.theme) th.value = m.settings.theme;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

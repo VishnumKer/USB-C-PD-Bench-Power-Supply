@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>USB-PD Supply</title>
+<link rel="stylesheet" href="webfonts.css"><!-- inlined into the page by tools/build_web.py -->
+<style>
+:root {
+  --ink: #000; --cyan: #00adea; --cyan-deep: #0077a3; --red: #cc0000; --green: #0a7d3b;
+  --paper: #f2f4f6; --sheet: #fff; --line: #dde2e7; --muted: #4d4d4d; --faint: #6b7280; --amber: #b45309;
+  --r-face: 22px; --r-chip: 14px; --r-btn: 10px; --r-in: 8px;
+  font-family: Lato, "Helvetica Neue", Arial, sans-serif; color: var(--ink); background: var(--paper);
+  -webkit-text-size-adjust: 100%;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { font-size: 15px; line-height: 1.35; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--cyan); outline-offset: 2px; }
+.num { font-variant-numeric: tabular-nums lining-nums; }
+svg.i { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ================= app frame: exactly one screen ================= */
+.app { height: 100dvh; display: grid; grid-template-rows: auto minmax(180px, 36%) 1fr auto; grid-template-areas: "bar" "face" "panel" "tabs"; }
+.bar { grid-area: bar; background: var(--ink); color: #fff; border-bottom: 3px solid var(--cyan); display: flex; align-items: center; gap: 10px;
+  padding: 8px max(14px, env(safe-area-inset-left)); }
+.bar h1 { font-size: 16px; font-weight: 900; margin: 0; white-space: nowrap; }
+.link { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; }
+.link i { width: 8px; height: 8px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 0 3px rgba(0,173,234,.25); }
+.link.down i { background: #ffb020; box-shadow: none; }
+.sim { font-size: 12px; color: #000; background: #ffd08a; border-radius: 6px; padding: 1px 7px; font-weight: 700; }
+.bar .src { margin-left: auto; color: #aeb6bf; font-size: 13px; white-space: nowrap; }
+
+.facewrap { grid-area: face; padding: 10px 12px 0; min-height: 0; }
+.panels { grid-area: panel; min-height: 0; padding: 10px 12px; display: grid; }
+.panel { min-height: 0; display: none; grid-auto-rows: min-content; gap: 10px; overflow: auto; }
+.panel.on { display: grid; }
+.tabs { grid-area: tabs; display: grid; grid-template-columns: repeat(6, 1fr); background: var(--sheet); border-top: 1px solid var(--line);
+  padding-bottom: env(safe-area-inset-bottom); }
+.tabs button { border: 0; background: none; display: grid; justify-items: center; gap: 2px; padding: 7px 0 6px; font-size: 11px; font-weight: 700; color: var(--faint); }
+.tabs button[aria-selected="true"] { color: var(--ink); box-shadow: inset 0 3px 0 var(--cyan); }
+
+/* desktop / landscape: face + setpoint left, tabs right */
+@media (min-width: 900px) and (min-height: 560px) {
+  .app { grid-template-columns: 1.25fr 1fr; grid-template-rows: auto 1fr auto;
+    grid-template-areas: "bar bar" "face side" "set side"; }
+  .facewrap { padding: 16px 8px 0 16px; }
+  .setdock { grid-area: set; padding: 12px 8px 16px 16px; }
+  .side { grid-area: side; display: grid; grid-template-rows: auto 1fr; min-height: 0; padding: 16px 16px 16px 8px; gap: 10px; }
+  .side .tabs { grid-area: auto; grid-template-columns: repeat(5, 1fr); border: 1px solid var(--line); border-radius: var(--r-chip); padding: 0; overflow: hidden; }
+  .side .tabs button { grid-auto-flow: column; justify-content: center; align-items: center; gap: 6px; padding: 9px 0; font-size: 13px; }
+  .side .tabs button[aria-selected="true"] { background: var(--ink); color: #fff; box-shadow: none; }
+  .side .panels { padding: 0; grid-area: auto; }
+  .tabs [data-tab="set"] { display: none; }
+}
+@media not all and (min-width: 900px) and (min-height: 560px) {
+  .side { display: contents; }
+  .setdock { display: contents; }
+  #set { grid-area: panel; padding: 10px 12px; }
+}
+@media (max-width: 560px) {
+  #set .chips { grid-template-columns: 1fr; }
+  .bar .src { display: none; }
+}
+
+/* ================= instrument face: fills its box ================= */
+.face { height: 100%; background: var(--ink); color: #fff; border-radius: var(--r-face); padding: 10px 14px 10px; position: relative;
+  box-shadow: 0 0 0 5px #0e0e0e; container-type: size; display: grid; grid-template-rows: auto 1fr; overflow: hidden; }
+.top { display: flex; gap: 6px; align-items: center; }
+.pill { font-size: 12px; font-weight: 900; padding: 1px 7px; border-radius: 6px; border: 1.5px solid currentColor; }
+.pill.ok { color: #3ddc84; } .pill.warn { color: #ffb020; } .pill.mute { color: #8a939d; }
+.pill.cc { background: #ff3b3b; border-color: #ff3b3b; color: #000; }
+.on-out { font-size: 12px; font-weight: 700; color: #ff6b6b; display: inline-flex; align-items: center; gap: 5px; }
+.on-out::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #ff3b3b; }
+.fgrid { display: grid; grid-template-columns: 1.6fr 1fr; grid-template-rows: 1fr 1fr; grid-template-areas: "v side" "a side"; column-gap: 4cqw; min-height: 0; }
+.rd { display: flex; align-items: baseline; justify-content: flex-end; gap: .12em; min-width: 0; }
+.rd .n { font-weight: 900; line-height: .9; letter-spacing: -.02em; }
+.rd .u { font-weight: 900; font-size: .34em; }
+.rd.v { grid-area: v; color: var(--cyan); font-size: min(37cqh, 15.5cqw); align-self: end; }
+.rd.a { grid-area: a; color: #ff4040; font-size: min(37cqh, 15.5cqw); align-self: center; }
+.sidecol { grid-area: side; display: grid; grid-template-rows: auto 1fr; border-left: 1px solid #1d2125; padding-left: 4cqw; min-width: 0; }
+.rd.w { color: #2fb8ea; font-size: min(22cqh, 9cqw); justify-content: flex-start; padding-top: 2cqh; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5cqh 3cqw; align-content: end; margin: 0; padding-bottom: 1cqh; }
+.stats div { display: grid; min-width: 0; }
+.stats dt { color: #8a939d; font-size: max(11px, min(5.4cqh, 2.6cqw)); }
+.stats dd { margin: 0; font-weight: 700; font-size: max(13px, min(8cqh, 3.9cqw)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g { color: #3fd27a; } .t { color: #c9ced4; } .l { color: #2fb8ea; }
+/* tall, narrow face (phones): V and A full width, then W and the stats in one row */
+@container (max-aspect-ratio: 7/5) or (max-width: 520px) {
+  .fgrid { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr auto; grid-template-areas: "v" "a" "side"; }
+  .rd.v, .rd.a { font-size: min(27cqh, 26cqw); justify-content: center; }
+  .rd.a { align-self: center; }
+  .sidecol { grid-template-columns: auto 1fr; grid-template-rows: auto; border-left: 0; border-top: 1px solid #1d2125; padding: 1.5cqh 0 0; column-gap: 4cqw; align-items: end; }
+  .rd.w { font-size: min(12cqh, 12cqw); padding-top: 0; }
+  .stats { grid-template-columns: repeat(2, auto); justify-content: end; gap: .8cqh 5cqw; padding: 0; }
+  .stats dt { font-size: max(10px, min(3.6cqh, 3.2cqw)); }
+  .stats dd { font-size: max(12px, min(5cqh, 4.2cqw)); }
+}
+.alarm { position: absolute; inset: auto 0 0 0; display: none; background: #d32f2f; color: #fff; align-items: center; gap: 10px; padding: 8px 14px; }
+.alarm.on { display: flex; }
+.alarm b { font-size: 17px; font-weight: 900; }
+.alarm span { flex: 1; font-size: 13px; }
+.alarm button { background: #fff; color: #d32f2f; border: 0; border-radius: var(--r-btn); padding: 6px 12px; font-weight: 900; }
+
+/* ================= setpoint (Set tab on phones, docked under the face on desktop) ================= */
+.chips { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.chip { border-radius: var(--r-chip); padding: 10px; display: grid; gap: 7px; color: #fff; min-width: 0; }
+.chip.v { background: var(--cyan); } .chip.a { background: var(--red); }
+.chip label { font-size: 13px; font-weight: 900; }
+.ctrl { display: grid; grid-template-columns: 38px 1fr 38px; gap: 5px; align-items: center; }
+.ctrl button { height: 40px; border: 0; border-radius: var(--r-btn); background: rgba(0,0,0,.18); font-size: 22px; font-weight: 900; color: #fff; }
+.ctrl button:active { transform: translateY(1px); }
+.field { display: flex; align-items: baseline; justify-content: center; gap: 3px; background: rgba(0,0,0,.14); border-radius: var(--r-in); padding: 1px 6px; min-width: 0; }
+.field input { width: 100%; min-width: 0; border: 0; background: transparent; text-align: right; font-size: 26px; font-weight: 900; padding: 2px 0; color: #fff; }
+.field input:focus { outline: none; }
+.field:focus-within { box-shadow: 0 0 0 3px #fff; }
+.field span { font-weight: 900; font-size: 16px; }
+.steps { display: flex; gap: 4px; }
+.steps button { flex: 1; border: 1.5px solid rgba(255,255,255,.75); background: transparent; border-radius: 8px; padding: 3px 0; font-size: 12px; font-weight: 900; color: #fff; }
+.steps button[aria-pressed="true"] { background: #fff; border-color: #fff; }
+.chip.v .steps button[aria-pressed="true"] { color: var(--cyan-deep); }
+.chip.a .steps button[aria-pressed="true"] { color: var(--red); }
+.applyrow { display: flex; align-items: center; gap: 10px; }
+.btn { border: 0; border-radius: var(--r-btn); padding: 10px 16px; font-weight: 900; background: var(--ink); color: #fff; display: inline-flex; align-items: center; gap: 6px; }
+.btn[disabled] { background: #c7ccd2; cursor: default; }
+.btn.ghost { background: var(--sheet); color: var(--ink); border: 1.5px solid var(--ink); padding: 6px 10px; }
+.btn.sm { padding: 6px 10px; font-size: 13px; }
+.pend { font-size: 13px; color: var(--amber); font-weight: 900; }
+.tgl { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; margin-left: auto; cursor: pointer; }
+
+/* ================= switch ================= */
+.switch { position: relative; width: 44px; height: 26px; flex: none; display: inline-block; }
+.switch input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.switch span { position: absolute; inset: 0; border-radius: 13px; background: #c7ccd2; transition: background .15s; pointer-events: none; }
+.switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch input:checked + span { background: var(--green); }
+.switch input:checked + span::after { transform: translateX(18px); }
+.switch input:focus-visible + span { outline: 3px solid var(--cyan); outline-offset: 2px; }
+
+/* ================= tab panels ================= */
+.seg { display: inline-flex; border: 1.5px solid var(--ink); border-radius: var(--r-btn); overflow: hidden; }
+.seg button { border: 0; background: var(--sheet); padding: 5px 10px; font-size: 13px; font-weight: 700; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.phead { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.phead .seg { margin-left: auto; }
+#trend { grid-template-rows: auto 1fr; }
+.plot { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r-chip); padding: 6px; min-height: 100px; display: grid; }
+canvas { width: 100%; height: 100%; display: block; }
+.key { display: inline-block; width: 12px; height: 3px; border-radius: 2px; vertical-align: middle; margin-right: 4px; }
+
+.list { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r-chip); display: grid; }
+.list > * { display: grid; grid-template-columns: auto 1fr auto auto; gap: 10px; align-items: center; padding: 4px 10px; border-top: 1px solid var(--line); min-height: 36px; }
+.list > *:first-child { border-top: 0; }
+.list .k { font-weight: 900; font-size: 13px; color: var(--faint); width: 34px; }
+.list .k.pps { color: var(--green); }
+.list .what { font-weight: 900; }
+.list .max { color: var(--muted); font-size: 14px; }
+.list .act { color: var(--cyan-deep); font-weight: 900; font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
+.list > .on { box-shadow: inset 4px 0 0 var(--cyan); }
+
+.mem { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.slot { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r-chip); padding: 8px; display: grid; gap: 6px; min-width: 0; }
+.slot .h { display: flex; justify-content: space-between; font-weight: 900; }
+.slot .h span { color: var(--faint); }
+.slot .sv { font-weight: 700; font-size: 14px; line-height: 1.25; } .slot .sv.empty { color: var(--faint); font-weight: 400; }
+.slot .acts { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.slot .acts button { padding: 5px 0; justify-content: center; }
+.slot .acts svg.i { width: 18px; height: 18px; }
+.presets { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.preset { border: 1.5px solid var(--ink); background: var(--sheet); border-radius: var(--r-btn); padding: 6px 8px; text-align: left; display: grid; gap: 1px; position: relative; }
+.preset b { font-size: 16px; font-weight: 900; } .preset small { color: var(--muted); font-size: 12px; }
+.preset i { position: absolute; top: 7px; right: 7px; font-style: normal; font-size: 11px; font-weight: 900; }
+.preset i.ok { color: var(--green); } .preset i.fix { color: var(--faint); } .preset i.snap { color: var(--amber); }
+@media (max-width: 420px) { .mem { gap: 6px; } .slot { padding: 6px; } .slot .sv { font-size: 13px; } .presets { gap: 6px; } }
+
+.form { background: var(--sheet); border: 1px solid var(--line); border-radius: var(--r-chip); }
+.form .r { display: flex; align-items: center; gap: 10px; padding: 7px 12px; border-top: 1px solid var(--line); min-height: 44px; }
+.form .r:first-child { border-top: 0; }
+.form .r > label, .form .r > b { font-weight: 900; display: inline-flex; align-items: center; gap: 8px; }
+.form .r > :last-child { margin-left: auto; }
+.form .r svg.i { color: var(--faint); width: 20px; height: 20px; }
+.unitin { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; font-weight: 700; }
+.form .r > .unitin + .switch { margin-left: 0; }
+.unitin input { width: 78px; text-align: right; border: 1.5px solid var(--line); border-radius: var(--r-in); padding: 5px 7px; font-weight: 900; background: #fff; }
+.unitin input:disabled { color: var(--faint); background: var(--paper); }
+select { border: 1.5px solid var(--line); border-radius: var(--r-in); padding: 5px 7px; background: #fff; font-weight: 700; }
+input[type=range] { accent-color: var(--cyan); width: 140px; }
+.info { color: var(--muted); font-size: 13px; display: flex; gap: 8px; align-items: center; padding: 2px 4px; }
+.info svg.i { width: 18px; height: 18px; color: var(--faint); }
+
+.toast { position: fixed; left: 50%; top: 56px; transform: translate(-50%, -150%); background: var(--ink); color: #fff; padding: 9px 14px; border-radius: 12px;
+  font-weight: 700; border: 2px solid var(--cyan); transition: transform .2s, visibility .2s; max-width: calc(100% - 24px); z-index: 9; visibility: hidden; }
+.toast.on { transform: translate(-50%, 0); visibility: visible; }
+.toast.warn { border-color: #ffb020; } .toast.ok { border-color: #3ddc84; }
+@media (prefers-reduced-motion: reduce) { .toast, .switch span, .switch span::after { transition: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-set" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+  <symbol id="i-trend" viewBox="0 0 24 24"><path d="M3 20h18M4 16l5-6 4 4 7-8"/></symbol>
+  <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4"/></symbol>
+  <symbol id="i-mem" viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></symbol>
+  <symbol id="i-load" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"/><circle cx="12" cy="19.5" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M3 12h14M13 8l4 4-4 4M21 4v16"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3v9M6.3 7a8 8 0 1 0 11.4 0"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0 0 18c1.2 0 1.6-.9 1.2-1.8-.5-1 .1-2.2 1.3-2.2H17a4 4 0 0 0 4-4 9 9 0 0 0-9-10z"/><circle cx="7.5" cy="11" r="1" fill="currentColor"/><circle cx="10.5" cy="7" r="1" fill="currentColor"/><circle cx="15" cy="7.5" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="bar">
+    <h1>USB-PD Supply</h1>
+    <span class="link" id="link"><i></i><span>Live</span></span>
+    <span class="sim" id="simTag" hidden>Simulated</span>
+    <span class="src num" id="src">—</span>
+  </header>
+
+  <div class="facewrap">
+    <section class="face" aria-label="Live output">
+      <div class="top" id="pills"></div>
+      <div class="fgrid num">
+        <div class="rd v"><span class="n" id="rv">0.00</span><span class="u">V</span></div>
+        <div class="rd a"><span class="n" id="ra">0.000</span><span class="u">A</span></div>
+        <div class="sidecol">
+          <div class="rd w"><span class="n" id="rw">0.00</span><span class="u">W</span></div>
+          <dl class="stats">
+            <div><dt>Energy</dt><dd class="g" id="mwh">0.000 Wh</dd></div>
+            <div><dt>Charge</dt><dd class="g" id="mah">0 mAh</dd></div>
+            <div><dt>Time</dt><dd class="t" id="mt">00:00:00</dd></div>
+            <div><dt>Load</dt><dd class="l" id="ml">open</dd></div>
+          </dl>
+        </div>
+      </div>
+      <div class="alarm" id="alarm" role="alert"><b id="ak">OCP</b><span id="am"></span><button id="ack">OK</button></div>
+    </section>
+  </div>
+
+  <div class="setdock">
+    <section class="panel on" id="set" aria-label="Setpoint">
+      <div class="chips">
+        <div class="chip v">
+          <label for="inV" id="lblV">Set voltage</label>
+          <div class="ctrl">
+            <button type="button" data-k="v" data-d="-1" aria-label="Lower voltage">−</button>
+            <div class="field"><input id="inV" class="num" inputmode="decimal" autocomplete="off"><span>V</span></div>
+            <button type="button" data-k="v" data-d="1" aria-label="Raise voltage">+</button>
+          </div>
+          <div class="steps" id="stepV" aria-label="Voltage step"></div>
+        </div>
+        <div class="chip a">
+          <label for="inA" id="lblA">Current limit</label>
+          <div class="ctrl">
+            <button type="button" data-k="a" data-d="-1" aria-label="Lower current limit">−</button>
+            <div class="field"><input id="inA" class="num" inputmode="decimal" autocomplete="off"><span>A</span></div>
+            <button type="button" data-k="a" data-d="1" aria-label="Raise current limit">+</button>
+          </div>
+          <div class="steps" id="stepA" aria-label="Current step"></div>
+        </div>
+      </div>
+      <div class="applyrow">
+        <button class="btn" id="apply" disabled><svg class="i"><use href="#i-check"/></svg><span>Apply</span></button>
+        <span class="pend" id="pend" hidden>Not applied</span>
+        <label class="tgl" title="Send every change to the charger straight away">Instant <span class="switch"><input type="checkbox" id="live"><span></span></span></label>
+      </div>
+    </section>
+  </div>
+
+  <div class="side">
+    <nav class="tabs" role="tablist" id="tabs">
+      <button role="tab" data-tab="set"><svg class="i"><use href="#i-set"/></svg>Set</button>
+      <button role="tab" data-tab="trend"><svg class="i"><use href="#i-trend"/></svg>Trend</button>
+      <button role="tab" data-tab="charger"><svg class="i"><use href="#i-plug"/></svg>Charger</button>
+      <button role="tab" data-tab="memory"><svg class="i"><use href="#i-mem"/></svg>Memory</button>
+      <button role="tab" data-tab="protect"><svg class="i"><use href="#i-shield"/></svg>Protect</button>
+      <button role="tab" data-tab="device"><svg class="i"><use href="#i-gear"/></svg>Device</button>
+    </nav>
+
+    <div class="panels" id="panels">
+      <section class="panel" id="trend" role="tabpanel">
+        <div class="phead">
+          <span class="num" style="font-size:13px;font-weight:700"><i class="key" style="background:var(--cyan)"></i>V <i class="key" style="background:var(--red);margin-left:8px"></i>A</span>
+          <div class="seg" id="tb"><button data-tb="0">10 s</button><button data-tb="1" aria-pressed="true">1 min</button><button data-tb="2">5 min</button></div>
+          <label class="tgl" style="margin-left:0"><i class="key" style="background:var(--green)"></i>W <span class="switch"><input type="checkbox" id="showP"><span></span></span></label>
+        </div>
+        <div class="plot"><canvas id="cv" aria-label="Voltage and current over time"></canvas></div>
+      </section>
+
+      <section class="panel" id="charger" role="tabpanel">
+        <div class="list num" id="pdos"></div>
+      </section>
+
+      <section class="panel" id="memory" role="tabpanel">
+        <div class="mem num" id="mem"></div>
+        <div class="presets num" id="presets"></div>
+      </section>
+
+      <section class="panel" id="protect" role="tabpanel">
+        <div class="form num" id="prot"></div>
+        <div class="info"><svg class="i"><use href="#i-info"/></svg>A trip raises an alarm. This board can't switch the output off.</div>
+      </section>
+
+      <section class="panel" id="device" role="tabpanel">
+        <div class="form" id="dev">
+          <div class="r"><label for="theme"><svg class="i"><use href="#i-palette"/></svg>Theme</label>
+            <select id="theme"><option value="0">Instrument</option><option value="1">Modern</option><option value="2">CircuitDigest</option><option value="3">CircuitDigest Navy</option></select></div>
+          <div class="r"><label for="bright"><svg class="i"><use href="#i-sun"/></svg>Brightness <span class="num" id="brightVal" style="font-weight:400;color:var(--muted)">80 %</span></label><input type="range" id="bright" min="10" max="100" step="10"></div>
+          <div class="r"><label for="dim"><svg class="i"><use href="#i-moon"/></svg>Dim after</label>
+            <select id="dim"><option value="0">Never</option><option value="30">30 s</option><option value="60">1 min</option><option value="300">5 min</option></select></div>
+          <div class="r"><b title="Turns the screen for left-hand use"><svg class="i"><use href="#i-hand"/></svg>Switch side</b>
+            <div class="seg" id="side"><button data-v="0">Right</button><button data-v="1">Left</button></div></div>
+          <div class="r"><b title="What the charger is asked for when it's plugged in"><svg class="i"><use href="#i-power"/></svg>Power-up</b>
+            <div class="seg" id="boot"><button data-v="0">5 V</button><button data-v="1">Last</button></div></div>
+        </div>
+        <div class="info"><svg class="i"><use href="#i-wifi"/></svg><span id="wifiTxt">—</span></div>
+        <div class="info"><svg class="i"><use href="#i-info"/></svg><span id="about">—</span></div>
+      </section>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const MOCK = new URLSearchParams(location.search).has('mock');
+const FW = '0.2.0';
+const PRESETS = [['3.3 V', 3300, 500], ['5 V', 5000, 1000], ['9 V', 9000, 2000], ['12 V', 12000, 2000], ['15 V', 15000, 2000], ['20 V', 20000, 2000]];
+const ARROW = ['▲', '▶', '▼', '◀'];
+const f2 = x => (x / 1000).toFixed(2);
+const icon = id => `<svg class="i"><use href="#i-${id}"/></svg>`;
+
+let S = null, C = { pdos: [], w: 0 }, G = null;
+const hist = { v: [], a: [] };
+let edit = { mv: null, ma: null };
+let stepV = 1, stepA = 0, tb = 1, toastT = 0;
+const STEPS_V = [[20, '20 mV'], [100, '0.1 V'], [1000, '1 V']];
+const STEPS_A = [[50, '50 mA'], [100, '0.1 A'], [500, '0.5 A']];
+
+// ---------------- transport ----------------
+let ws = null, sim = null;
+function send(cmd) {
+  if (MOCK) return sim.handle(cmd);
+  if (ws && ws.readyState === 1) ws.send(JSON.stringify(cmd));
+  else toast('Not connected', 'warn');
+}
+function onMessage(m) {
+  if (m.type === 'state') { S = m; hist.v.push(m.v); hist.a.push(m.a); if (hist.v.length > 3000) { hist.v.shift(); hist.a.shift(); } render(); }
+  else if (m.type === 'caps') { C = m; renderCaps(); render(); }
+  else if (m.type === 'cfg') { G = m; renderCfg(); renderCaps(); }
+  else if (m.type === 'hist') { hist.v = m.v; hist.a = m.a; }
+  else if (m.type === 'toast') toast(m.msg, m.kind);
+}
+function connect() {
+  ws = new WebSocket(`ws://${location.host}/ws`);
+  ws.onopen = () => setLink(true);
+  ws.onmessage = e => onMessage(JSON.parse(e.data));
+  ws.onclose = () => { setLink(false); setTimeout(connect, 1500); };
+}
+function setLink(up) { $('link').classList.toggle('down', !up); $('link').lastElementChild.textContent = up ? 'Live' : 'Offline'; }
+
+// ---------------- tabs ----------------
+const wide = matchMedia('(min-width: 900px) and (min-height: 560px)');
+let tab = wide.matches ? 'trend' : 'set';
+function showTab(t) {
+  if (wide.matches && t === 'set') t = 'trend';
+  tab = t;
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('on', p.id === t || (p.id === 'set' && wide.matches)));
+  if (t === 'trend') requestAnimationFrame(drawGraph);
+}
+wide.addEventListener('change', () => showTab(tab));
+
+// ---------------- rendering ----------------
+const pill = (t, c) => `<span class="pill ${c}">${t}</span>`;
+function render() {
+  if (!S) return;
+  const mode = S.mode;
+  $('pills').innerHTML = (mode === 'pps' ? pill('PPS', 'ok') : mode === 'fix' ? pill('FIX', 'warn') : pill('5V', 'mute')) +
+    (mode === 'pps' ? (S.cl ? pill('CC', 'cc') : pill('CV', 'ok')) : '') +
+    `<span class="on-out" title="Always on with this board revision">On</span>`;
+  $('rv').textContent = S.v.toFixed(2);
+  $('ra').textContent = S.a.toFixed(3);
+  const p = S.v * S.a;
+  $('rw').textContent = p < 10 ? p.toFixed(2) : p.toFixed(1);
+  $('mwh').textContent = S.e.wh.toFixed(3) + ' Wh';
+  $('mah').textContent = S.e.mah.toFixed(0) + ' mAh';
+  const t = Math.floor(S.e.t);
+  $('mt').textContent = [t / 3600, t / 60 % 60, t % 60].map(x => String(Math.floor(x)).padStart(2, '0')).join(':');
+  $('ml').textContent = S.a > 0.005 ? (S.v / S.a < 100 ? (S.v / S.a).toFixed(1) : (S.v / S.a).toFixed(0)) + ' Ω' : 'open';
+  const al = S.alarm;
+  $('alarm').classList.toggle('on', !!al);
+  if (al) {
+    const u = { OVP: 'V', OCP: 'A', OPP: 'W' }[al.k], d = al.k === 'OPP' ? 1 : 2;
+    $('ak').textContent = al.k;
+    $('am').textContent = `${al.val.toFixed(d)} ${u} > ${al.lim.toFixed(d)} ${u}, output still on`;
+  }
+  const lim = S.set.alarm || S.set.ma;
+  if (document.activeElement !== $('inV') && edit.mv === null) $('inV').value = f2(S.set.mv);
+  if (document.activeElement !== $('inA') && edit.ma === null) $('inA').value = f2(lim);
+  const rg = ppsRange();
+  $('lblV').textContent = mode === 'pps' ? 'Set voltage' : mode === 'fix' ? 'Fixed profile' : 'USB 5 V';
+  $('lblV').title = mode === 'pps' ? `PPS ${(rg[0] / 1000).toFixed(1)}–${(rg[1] / 1000).toFixed(1)} V, 20 mV steps` : mode === 'fix' ? '− and + step between the charger’s fixed profiles' : 'No USB-PD: 5 V only';
+  $('lblA').textContent = mode === 'pps' && !S.set.alarm ? 'Current limit' : 'Current alarm';
+  $('lblA').title = mode === 'pps' && !S.set.alarm ? 'The charger limits the current (CC)' : 'Raises an alarm above this current';
+  const pending = edit.mv !== null || edit.ma !== null;
+  $('apply').disabled = !pending;
+  $('apply').lastElementChild.textContent = pending ? `Apply ${f2(edit.mv ?? S.set.mv)} V  ${f2(edit.ma ?? lim)} A` : 'Apply';
+  $('pend').hidden = !pending;
+  if (tab === 'trend') drawGraph();
+  if (C.pdos.length) markActive();
+}
+function ppsRange() {
+  const p = C.pdos.filter(x => x.t === 'pps');
+  return p.length ? [Math.min(...p.map(x => x.min)), Math.max(...p.map(x => x.max))] : [3300, 21000];
+}
+function bestPps(mv) { let b = null; for (const p of C.pdos) if (p.t === 'pps' && mv >= p.min && mv <= p.max && (!b || p.ma > b.ma)) b = p; return b; }
+function isActive(p) {
+  if (!S) return false;
+  return p.t === 'fix' ? S.mode === 'fix' && S.set.mv === p.mv : S.mode === 'pps' && bestPps(S.set.mv) === p;
+}
+function renderCaps() {
+  $('src').textContent = C.pdos.length ? `${C.w} W charger` : 'No PD';
+  $('pdos').innerHTML = C.pdos.map((p, i) =>
+    `<div data-row="${i}"><span class="k ${p.t}">${p.t === 'fix' ? 'FIX' : 'PPS'}</span>` +
+    `<span class="what">${p.t === 'fix' ? f2(p.mv) + ' V' : (p.min / 1000).toFixed(1) + '–' + (p.max / 1000).toFixed(1) + ' V'}</span>` +
+    `<span class="max">${f2(p.ma)} A</span><span></span></div>`).join('') ||
+    `<div><span class="k">USB</span><span class="what">5.00 V</span><span class="max">no PD</span><span></span></div>`;
+  markActive(true);
+  $('presets').innerHTML = PRESETS.map(([n, mv, ma], i) => `<button class="preset" data-preset="${i}" title="${n} at ${f2(ma)} A"><b>${n}</b><small>${f2(ma)} A</small>${tagFor(mv)}</button>`).join('');
+}
+function markActive(force) {
+  C.pdos.forEach((p, i) => {
+    const row = document.querySelector(`#pdos [data-row="${i}"]`); if (!row) return;
+    const on = isActive(p);
+    if (!force && row.classList.contains('on') === on) return;
+    row.classList.toggle('on', on);
+    row.lastElementChild.innerHTML = on ? `<span class="act">${icon('check')}In use</span>` : `<button class="btn ghost sm" data-pdo="${p.pos}">Use</button>`;
+  });
+}
+function tagFor(mv) {
+  if (bestPps(mv)) return '<i class="ok">PPS</i>';
+  let sv = 5000; for (const p of C.pdos) if (p.t === 'fix' && p.mv <= mv) sv = p.mv;
+  return sv === mv ? '<i class="fix">FIX</i>' : `<i class="snap" title="No PPS here: uses ${(sv / 1000).toFixed(1)} V">→${(sv / 1000).toFixed(0)} V</i>`;
+}
+function renderCfg() {
+  $('mem').innerHTML = G.mem.map((m, i) => `<div class="slot"><div class="h">M${i + 1}<span title="Hold this button on the device to recall">${ARROW[i]}</span></div>
+      <div class="sv ${m ? '' : 'empty'}">${m ? `${f2(m.mv)} V<br>${f2(m.ma)} A` : 'Empty<br>&nbsp;'}</div>
+      <div class="acts"><button class="btn sm" data-recall="${i}" ${m ? '' : 'disabled'} title="Recall M${i + 1}" aria-label="Recall M${i + 1}">${icon('load')}</button>
+      <button class="btn ghost sm" data-save="${i}" title="Save the current setpoint to M${i + 1}" aria-label="Save to M${i + 1}">${icon('save')}</button></div></div>`).join('');
+  const prot = [['ovp', 'OVP', 'Over-voltage', 'V', 0.1, 2], ['ocp', 'OCP', 'Over-current', 'A', 0.05, 2], ['opp', 'OPP', 'Over-power', 'W', 1, 0]];
+  $('prot').innerHTML = prot.map(([k, s, n, u, st, d]) => {
+    const p = G[k], val = k === 'opp' ? p.val : p.val / 1000;
+    return `<div class="r"><label for="p-${k}" title="${n}">${s}</label><span class="unitin"><input id="p-${k}" data-prot="${k}" type="number" step="${st}" value="${val.toFixed(d)}" ${p.on ? '' : 'disabled'}>${u}</span>
+      <span class="switch"><input type="checkbox" data-pon="${k}" ${p.on ? 'checked' : ''} aria-label="${n} on"><span></span></span></div>`;
+  }).join('');
+  $('theme').value = G.theme;
+  $('bright').value = G.bright; $('brightVal').textContent = G.bright + ' %';
+  $('dim').value = G.dim;
+  setSeg('side', G.leftHand ? 1 : 0); setSeg('boot', G.restoreLast ? 1 : 0);
+  $('live').checked = G.liveApply;
+  const w = G.wifi;
+  $('wifiTxt').textContent = w.mode === 'ap' ? `Access point ${w.ssid}, ${w.ip}` : w.mode === 'sta' ? `${w.ssid}, ${w.ip}` : 'Wi-Fi off';
+  $('wifiTxt').parentElement.title = 'Change Wi-Fi on the device: Menu, then Wi-Fi';
+  $('about').textContent = `Firmware v${FW}. Developed by CircuitDigest.`;
+}
+function setSeg(id, v) { [...$(id).children].forEach(b => b.setAttribute('aria-pressed', String(+(b.dataset.v ?? b.dataset.tb) === v))); }
+function renderSteps() {
+  $('stepV').innerHTML = STEPS_V.map(([, l], i) => `<button type="button" data-sv="${i}" aria-pressed="${i === stepV}">${l}</button>`).join('');
+  $('stepA').innerHTML = STEPS_A.map(([, l], i) => `<button type="button" data-sa="${i}" aria-pressed="${i === stepA}">${l}</button>`).join('');
+}
+
+// ---------------- graph ----------------
+function drawGraph() {
+  const cv = $('cv'), dpr = window.devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight;
+  if (!W || !H) return;
+  if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+  const c = cv.getContext('2d');
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  const n = [100, 600, 3000][tb], v = hist.v.slice(-n), a = hist.a.slice(-n);
+  const X0 = 30, X1 = W - 30, Y0 = 6, Y1 = H - 18;
+  const nice = (x, s) => Math.ceil(x * 1.1 / s) * s;
+  const vmax = nice(Math.max(5, ...v), 5), amax = nice(Math.max(0.5, ...a), 0.5), pmax = nice(Math.max(5, ...v.map((x, i) => x * a[i])), 10);
+  c.font = '700 11px Lato, sans-serif'; c.lineWidth = 1;
+  for (let k = 0; k <= 4; k++) {
+    const y = Y0 + (Y1 - Y0) * k / 4;
+    c.strokeStyle = '#e6eaee'; c.beginPath(); c.moveTo(X0, y + .5); c.lineTo(X1, y + .5); c.stroke();
+    c.fillStyle = '#0077a3'; c.textAlign = 'right'; c.fillText((vmax * (4 - k) / 4).toFixed(vmax >= 10 ? 0 : 1), X0 - 5, y + 4);
+    c.fillStyle = '#cc0000'; c.textAlign = 'left'; c.fillText((amax * (4 - k) / 4).toFixed(1), X1 + 5, y + 4);
+  }
+  c.fillStyle = '#6b7280'; c.textAlign = 'left'; c.fillText('−' + ['10 s', '1 min', '5 min'][tb], X0, H - 3); c.textAlign = 'right'; c.fillText('now', X1, H - 3);
+  const line = (arr, max, col, w) => {
+    if (arr.length < 2) return;
+    c.strokeStyle = col; c.lineWidth = w; c.lineJoin = 'round'; c.beginPath();
+    arr.forEach((s, k) => { const x = X1 - (arr.length - 1 - k) * (X1 - X0) / (n - 1), y = Y1 - Math.min(1, s / max) * (Y1 - Y0); k ? c.lineTo(x, y) : c.moveTo(x, y); });
+    c.stroke();
+  };
+  line(v, vmax, '#00adea', 2.2); line(a, amax, '#cc0000', 2);
+  if ($('showP').checked) line(v.map((x, i) => x * a[i]), pmax, '#0a7d3b', 1.6);
+}
+
+// ---------------- actions ----------------
+function toast(msg, kind) {
+  const t = $('toast'); t.textContent = msg; t.className = 'toast on ' + (kind || '');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 2200);
+}
+function applyNow() {
+  const mv = edit.mv ?? S.set.mv, ma = edit.ma ?? (S.set.alarm || S.set.ma);
+  edit = { mv: null, ma: null };
+  send({ cmd: 'set', mv, ma });
+}
+function changed() { if (G && G.liveApply) applyNow(); else render(); }
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.disabled) return;
+  if (b.dataset.tab) return showTab(b.dataset.tab);
+  if (b.dataset.k) {
+    const d = +b.dataset.d;
+    if (b.dataset.k === 'v') {
+      if (S.mode === 'fix') { send({ cmd: 'nudge', d }); return; }
+      const [lo, hi] = ppsRange(), cur = edit.mv ?? S.set.mv;
+      edit.mv = Math.min(hi, Math.max(lo, Math.round((cur + d * STEPS_V[stepV][0]) / 20) * 20));
+      $('inV').value = f2(edit.mv);
+    } else {
+      const cur = edit.ma ?? (S.set.alarm || S.set.ma);
+      edit.ma = Math.min(5000, Math.max(50, Math.round((cur + d * STEPS_A[stepA][0]) / 50) * 50));
+      $('inA').value = f2(edit.ma);
+    }
+    return changed();
+  }
+  if (b.dataset.sv) { stepV = +b.dataset.sv; return renderSteps(); }
+  if (b.dataset.sa) { stepA = +b.dataset.sa; return renderSteps(); }
+  if (b.id === 'apply') return applyNow();
+  if (b.id === 'ack') return send({ cmd: 'ack' });
+  if (b.dataset.tb) { tb = +b.dataset.tb; setSeg('tb', tb); return drawGraph(); }
+  if (b.dataset.pdo) return send({ cmd: 'pdo', pos: +b.dataset.pdo });
+  if (b.dataset.preset) return send({ cmd: 'preset', i: +b.dataset.preset });
+  if (b.dataset.recall) return send({ cmd: 'mem', i: +b.dataset.recall, op: 'recall' });
+  if (b.dataset.save) return send({ cmd: 'mem', i: +b.dataset.save, op: 'save' });
+  if (b.closest('#side')) return send({ cmd: 'cfg', key: 'leftHand', val: +b.dataset.v === 1 });
+  if (b.closest('#boot')) return send({ cmd: 'cfg', key: 'restoreLast', val: +b.dataset.v === 1 });
+});
+for (const [id, key, step] of [['inV', 'mv', 20], ['inA', 'ma', 50]]) {
+  $(id).addEventListener('change', () => {
+    const x = parseFloat($(id).value.replace(',', '.'));
+    if (isFinite(x)) { edit[key] = Math.round(x * 1000 / step) * step; $(id).value = f2(edit[key]); changed(); }
+  });
+  $(id).addEventListener('keydown', e => { if (e.key === 'Enter') { $(id).blur(); if (!(G && G.liveApply)) applyNow(); } });
+}
+$('live').addEventListener('change', e => send({ cmd: 'cfg', key: 'liveApply', val: e.target.checked }));
+$('showP').addEventListener('change', drawGraph);
+$('theme').addEventListener('change', e => send({ cmd: 'cfg', key: 'theme', val: +e.target.value }));
+$('bright').addEventListener('input', e => { $('brightVal').textContent = e.target.value + ' %'; send({ cmd: 'cfg', key: 'bright', val: +e.target.value }); });
+$('dim').addEventListener('change', e => send({ cmd: 'cfg', key: 'dim', val: +e.target.value }));
+$('prot').addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.pon) send({ cmd: 'prot', k: t.dataset.pon, on: t.checked });
+  if (t.dataset.prot) { const k = t.dataset.prot; send({ cmd: 'prot', k, val: k === 'opp' ? Math.round(+t.value) : Math.round(+t.value * 1000) }); }
+});
+addEventListener('resize', () => { if (tab === 'trend') drawGraph(); });
+
+// ---------------- simulator (only with ?mock) ----------------
+function Sim() {
+  const caps = { type: 'caps', w: 65, pdos: [
+    { t: 'fix', pos: 1, mv: 5000, ma: 3000 }, { t: 'fix', pos: 2, mv: 9000, ma: 3000 }, { t: 'fix', pos: 3, mv: 12000, ma: 3000 },
+    { t: 'fix', pos: 4, mv: 15000, ma: 3000 }, { t: 'fix', pos: 5, mv: 20000, ma: 3250 },
+    { t: 'pps', pos: 6, min: 3300, max: 11000, ma: 5000 }, { t: 'pps', pos: 7, min: 3300, max: 21000, ma: 3250 } ] };
+  const cfg = { type: 'cfg', theme: 2, bright: 80, dim: 60, leftHand: false, restoreLast: false, liveApply: false,
+    ovp: { on: true, val: 21500 }, ocp: { on: true, val: 3300 }, opp: { on: true, val: 65 },
+    mem: [{ mv: 5000, ma: 1000 }, { mv: 3300, ma: 300 }, null, null], wifi: { mode: 'sta', ssid: 'Lab-WiFi', ip: '192.168.1.57' } };
+  let mode = 'pps', mv = 12000, ma = 2000, alarmMa = 0, R = 10, e = { wh: 0.42, mah: 35, t: 1830 }, alarm = null, ackd = {};
+  const back = m => setTimeout(() => onMessage(JSON.parse(JSON.stringify(m))), 0);
+  function apply(v, a, quiet) {
+    const pps = caps.pdos.filter(p => p.t === 'pps' && v >= p.min && v <= p.max).sort((x, y) => y.ma - x.ma)[0];
+    if (pps) { mode = 'pps'; mv = Math.round(v / 20) * 20; ma = Math.max(1000, Math.min(pps.ma, a)); alarmMa = a < 1000 ? a : 0;
+      if (!quiet) back({ type: 'toast', msg: `Applied ${f2(mv)} V, ${f2(a)} A`, kind: 'ok' }); return; }
+    let f = caps.pdos[0]; for (const p of caps.pdos) if (p.t === 'fix' && p.mv <= v) f = p;
+    mode = 'fix'; mv = f.mv; ma = a; alarmMa = 0;
+    back({ type: 'toast', msg: `No PPS at ${f2(v)} V: using ${f2(f.mv)} V`, kind: 'warn' });
+  }
+  this.handle = c => {
+    if (c.cmd === 'set') apply(c.mv, c.ma);
+    if (c.cmd === 'nudge') { const fx = caps.pdos.filter(p => p.t === 'fix'); const k = Math.max(0, Math.min(fx.length - 1, fx.findIndex(p => p.mv === mv) + c.d)); mv = fx[k].mv; }
+    if (c.cmd === 'pdo') { const p = caps.pdos.find(x => x.pos === c.pos); if (p.t === 'fix') { mode = 'fix'; mv = p.mv; back({ type: 'toast', msg: `Using ${f2(p.mv)} V`, kind: 'ok' }); } else apply(Math.min(p.max, Math.max(p.min, mv)), ma); }
+    if (c.cmd === 'preset') { const [n, v, a] = PRESETS[c.i]; apply(v, a, true); back({ type: 'toast', msg: `${n} preset loaded`, kind: 'ok' }); }
+    if (c.cmd === 'mem') {
+      if (c.op === 'save') { cfg.mem[c.i] = { mv, ma: alarmMa || ma }; back(cfg); back({ type: 'toast', msg: `Saved to M${c.i + 1}`, kind: 'ok' }); }
+      else { const m = cfg.mem[c.i]; apply(m.mv, m.ma, true); back({ type: 'toast', msg: `M${c.i + 1} recalled`, kind: 'ok' }); }
+    }
+    if (c.cmd === 'cfg') { cfg[c.key] = c.val; back(cfg); }
+    if (c.cmd === 'prot') { if ('on' in c) cfg[c.k].on = c.on; if ('val' in c) cfg[c.k].val = c.val; back(cfg); }
+    if (c.cmd === 'ack') { if (alarm) ackd[alarm.k] = true; alarm = null; }
+  };
+  back(caps); back(cfg);
+  let t = 0;
+  setInterval(() => {
+    t += 0.1;
+    R = 10 + 4 * Math.sin(t / 9) + (Math.sin(t / 2.3) > 0.97 ? -6 : 0);
+    let v = mv / 1000, a = v / R, cl = false;
+    if (mode === 'pps' && a > ma / 1000) { a = ma / 1000; v = a * R; cl = true; }
+    const vout = v - a * 0.035 + (Math.random() - .5) * 0.008, amps = Math.max(0, a + (Math.random() - .5) * 0.003);
+    e.wh += vout * amps * 0.1 / 3600; e.mah += amps * 0.1 / 3.6; e.t += 0.1;
+    const lim = mode === 'pps' ? (alarmMa || cfg.ocp.val) : Math.min(cfg.ocp.val, ma);
+    if (amps * 1000 > lim && cfg.ocp.on && !ackd.OCP && !alarm) alarm = { k: 'OCP', val: amps, lim: lim / 1000 };
+    if (amps * 1000 < lim * 0.97) ackd.OCP = false;
+    if (alarm) alarm.val = amps;
+    onMessage({ type: 'state', v: vout, a: amps, vbus: v, mode, cl, set: { mv, ma, alarm: alarmMa }, e, alarm });
+  }, 100);
+}
+
+// ---------------- start ----------------
+renderSteps();
+showTab(tab);
+if (MOCK) { $('simTag').hidden = false; sim = new Sim(); }
+else connect();
+</script>
+</body>
+</html>
