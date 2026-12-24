@@ -111,7 +111,6 @@ Menu entries: Profiles, Source PDOs, Protection, Settings, Wi-Fi, About.
 - PPS output correction cannot request less than the charger's PPS minimum. With a 5–20 V PPS charger, a 5.00 V setting that reads high stays uncorrected; a charger with PPS from 3.3 V avoids this.
 - Do not use this supply to charge Li-ion or LiPo batteries. It has no charge termination and cannot switch its output off.
 - The Wi-Fi dashboard is disabled in the current firmware.
-- The PCB has no BOOT or EN buttons, although the schematic shows them (SW1, SW2).
 
 ## Troubleshooting
 

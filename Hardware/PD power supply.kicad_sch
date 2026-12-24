@@ -7,7 +7,7 @@
 	(title_block
 		(title "PD Power Supply")
 		(date "2026-11-19")
-		(company "Semicon Media")
+		(company "Circuit Digest ")
 	)
 	(lib_symbols
 		(symbol "2026-11-19_06-25-52:ADP124ACPZ-3.3-R7"
@@ -6651,7 +6651,7 @@
 		)
 		(uuid "18f729fe-618e-4077-adae-62e71809e982")
 	)
-	(text "0.96inch IPS Display "
+	(text "1.69inch SPI Display "
 		(exclude_from_sim no)
 		(at 38.1 210.566 0)
 		(effects
@@ -6663,9 +6663,9 @@
 		)
 		(uuid "2cb89804-d055-426e-befd-a73e77b1c02a")
 	)
-	(text "3.3 V LDO Regulator"
+	(text "3.3 V LDO Regulator - ADP124"
 		(exclude_from_sim no)
-		(at 259.08 17.78 0)
+		(at 268.478 18.034 0)
 		(effects
 			(font
 				(size 2.54 2.54)
@@ -6699,9 +6699,9 @@
 		)
 		(uuid "5a572cf8-3098-4287-9795-89c184f35fbf")
 	)
-	(text "Ideal Diode"
+	(text "Ideal Diode - LT4422\n"
 		(exclude_from_sim no)
-		(at 349.25 17.78 0)
+		(at 357.124 18.034 0)
 		(effects
 			(font
 				(size 2.54 2.54)
@@ -6747,9 +6747,9 @@
 		)
 		(uuid "6c6ad6f8-e4d5-47c2-aedb-529b871b8b0f")
 	)
-	(text "5 V Buck-Boost Converter"
+	(text "5 V Buck-Boost Converter - LT3120\n"
 		(exclude_from_sim no)
-		(at 144.018 17.78 0)
+		(at 154.178 17.526 0)
 		(effects
 			(font
 				(size 2.54 2.54)

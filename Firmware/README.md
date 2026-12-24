@@ -41,7 +41,7 @@ Flash from a computer USB port (5 V, no PD), using the native USB connector. Use
 arduino-cli compile --fqbn "esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=8M,PSRAM=opi,PartitionScheme=default_8MB" --export-binaries Firmware/pd_psu
 ```
 
-The PCB has no BOOT or EN buttons.
+If the upload does not start, enter download mode by hand: hold SW1 (BOOT), tap SW2 (EN), release SW1, then upload again.
 
 For a board with IO21 wired to the LT4422 SHDN pin, set `HW_OUTPUT_SWITCH` to 1 in `pd_psu/src/config.h`.
 

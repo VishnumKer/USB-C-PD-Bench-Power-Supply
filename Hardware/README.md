@@ -30,4 +30,4 @@ Upload [PD_power_supply.zip](production/PD_power_supply.zip) to your PCB house. 
 | [bom.csv](bom/bom.csv) | Designator, footprint, quantity, value, LCSC part number |
 | [ibom.html](bom/ibom.html) | Interactive BOM for placement; download and open in a browser |
 
-SW1 and SW2 (BOOT and EN buttons) are in the schematic but not in this export, because they are not on the PCB.
+`bom.csv` and `ibom.html` do not yet list SW1 (BOOT) and SW2 (EN).
