@@ -8,12 +8,11 @@ A pocket-sized variable bench supply that runs from a USB-C PD charger.
 
 A bench supply is bulky and mains-powered. A phone or laptop charger can do the same job through USB-C Power Delivery (PD) and Programmable Power Supply (PPS). This board negotiates voltage and current limit with the charger and passes that voltage to the output terminals. There is no transformer, heatsink or mains wiring.
 
-
 > **Before you connect a load:** the rev 1 output is always live, and protections only raise an on-screen alarm. At plug-in the MAX77958 selects the charger's highest-power profile by itself, until the firmware drops it to 5 V (about 1–2 s). Connect your load only after the supply has booted.
 
-## Front view
+## Assembled prototype
 
-![Front view of the assembled supply](docs/images/front.jpg)
+![Fully assembled prototype in its 3D-printed enclosure](docs/images/assembled-prototype.jpg)
 
 ## Features
 
@@ -42,9 +41,9 @@ The block diagram is simplified. The [schematic](Hardware/schematic.pdf) is the 
 
 ## Assembled PCB
 
-![Back side of the PCB with the 5-way switch and output terminals (3D render)](docs/images/pcb-back.png)
+![Both sides of the assembled PCB](docs/images/assembled-pcb.jpg)
 
-All the electronics sit on a single compact four-layer board, with the display and 5-way switch on one side and the control and power circuitry on the other. Once soldered and programmed, it drops into the 3D-printed enclosure. The image is a 3D render of the display side.
+All the electronics sit on a single compact four-layer board, with the display and 5-way switch on one side and the control and power circuitry on the other. Once soldered and programmed, it drops into the 3D-printed enclosure.
 
 ## Hardware
 
@@ -94,21 +93,6 @@ All the electronics sit on a single compact four-layer board, with the display a
    - With a PPS charger, load the 12 V preset. The status should show PPS and the output should read about 12 V.
 
 ## Using the supply
-
-| Screen | Control | Action |
-|---|---|---|
-| Main | Up / Down | Nudge the voltage (0.1 V in PPS, next profile on fixed) |
-| Main | Centre | Edit voltage, then current limit, then apply |
-| Main (editing) | Left / Right, Up / Down | Choose digit, change value |
-| Main (editing) | Hold Centre | Cancel the edit |
-| Main, Graph, Energy | Left / Right | Change page |
-| Main | Hold Up / Right / Down / Left | Recall M1 / M2 / M3 / M4 |
-| Main | Hold Centre | Open the menu |
-| Graph | Up / Down | Change time span |
-| Graph | Centre | Show or hide the power trace |
-| Energy | Centre, twice | Reset the counters |
-| Profiles | Centre / Hold Centre | Load a profile / save to a memory |
-| Alarm | Centre | Acknowledge |
 
 Menu entries: Profiles, Source PDOs, Protection, Settings, Wi-Fi, About.
 
